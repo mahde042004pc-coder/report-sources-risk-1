@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class=""> 
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مكتبة المصادر التفاعلية</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class', 
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'cairo': ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        'mtu-dark-blue': '#002a4e',  
+                        'mtu-light-blue': '#00a1e4', 
+                        'bcm-bg-light': '#f0f8ff', 
+                        'bcm-dark-blue': '#003366', 
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'cairo', sans-serif;
+            background-color: #f0f8ff; 
+            transition: background-color 0.5s ease;
+        }
+
+        .source-card {
+            transition: all 0.2s ease-out; 
+            opacity: 0; 
+            transform: scale(0.95);
+            border-left-width: 5px; 
+            transform: perspective(1000px) rotateX(0) rotateY(0); 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-image-wrapper {
+            transition: transform 0.3s ease-out;
+        }
+        .source-card:hover .card-image-wrapper {
+            /* هذا التأثير يعمل الآن فقط على أجهزة الكمبيوتر */
+            transform: scale(1.05);
+        }
+        
+        .sort-button {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem; 
+            font-size: 0.875rem; 
+            font-weight: 700;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            transform: scale(1);
+        }
+        .sort-button:active {
+            transform: scale(0.95); 
+        }
+
+        .sort-button.active {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .sort-direction-button {
+            padding: 0.6rem; 
+            border-radius: 0.5rem;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            transform: scale(1);
+        }
+        .sort-direction-button:active {
+            transform: scale(0.95); 
+        }
+
+    </style>
+</head>
+
+<body class="bg-bcm-bg-light dark:bg-mtu-dark-blue p-4 sm:p-8 min-h-screen">
+
+    <div class="max-w-7xl w-full mx-auto">
+        
+        <header class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl md:text-5xl font-extrabold text-mtu-dark-blue dark:text-white leading-tight">
+                الصفحات التي تم اقتباسها في التقرير
+            </h1>
+            
+            <button id="theme-toggle" class="p-2 rounded-full text-mtu-dark-blue dark:text-yellow-400 hover:bg-white/50 dark:hover:bg-bcm-dark-blue/50 transition-colors">
+                <svg id="theme-toggle-dark-icon" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path></svg>
+                <svg id="theme-toggle-light-icon" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-1.636 4.364a1 1 0 01-1.414 0l-.707-.707a1 1 0 011.414-1.414l.707.707a1 1 0 010 1.414zM10 18a1 1 0 01-1-1v-1a1 1 0 112 0v1a1 1 0 01-1 1zM3 11a1 1 0 100-2H2a1 1 0 100 2h1zM6.636 4.636l-.707-.707a1 1 0 01-1.414 1.414l.707.707a1 1 0 011.414-1.414zM4.95 14.464A1 1 0 006.364 13.05l.707.707a1 1 0 00-1.414 1.414l-.707-.707z"></path></svg>
+            </button>
+        </header>
+
+        <!-- === منطقة التحكم بالفرز (متوافقة مع الهاتف) === -->
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-10">
+            <div classclass="flex w-full sm:w-auto rounded-lg shadow-sm">
+                <button id="sort-by-number" class="sort-button active flex-1 bg-mtu-light-blue text-white">
+                    فرز حسب الرقم
+                </button>
+                <button id="sort-by-name" class="sort-button flex-1 bg-white dark:bg-bcm-dark-blue text-mtu-dark-blue dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
+                    فرز حسب الاسم
+                </button>
+            </div>
+            
+            <button id="sort-direction-toggle" class="sort-direction-button shadow-sm w-full sm:w-auto flex justify-center bg-white dark:bg-bcm-dark-blue text-mtu-dark-blue dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                </svg>
+            </button>
+        </div>
+        <!-- === نهاية منطقة التحكم === -->
+
+
+        <!-- منطقة عرض البطاقات -->
+        <div id="sourcesContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" style="perspective: 1500px;">
+            
+            <!-- === البطاقات === -->
+            <!-- سيتم إضافة مستمعي الأحداث المناسبين (لمس أو فأرة) بواسطة JavaScript -->
+
+            <div class="source-card rounded-lg shadow-md flex flex-col overflow-hidden bg-white dark:bg-bcm-dark-blue border-mtu-light-blue" 
+                 data-number="1" 
+                 data-name="FERMA">
+                <div class="h-32 w-full overflow-hidden">
+                    <img src="https://placehold.co/600x400/002a4e/ffffff?text=FERMA&font=cairo" alt="Source Image" class="w-full h-full object-cover card-image-wrapper">
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-3">
+                        <span class="text-sm font-bold text-mtu-light-blue dark:text-mtu-light-blue uppercase">المصدر رقم 1</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-3 text-mtu-dark-blue dark:text-white">FERMA</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-sm mb-4">
+                        معيار إدارة الخطر (ترجمة عربية رسمية من اتحاد جمعيات إدارة المخاطر الأوروبية).
+                    </p>
+                </div>
+                <div class="p-5 bg-gray-50 dark:bg-mtu-dark-blue flex justify-end">
+                    <a href="https://www.ferma.eu/wp-content/uploads/2011/11/a-risk-management-standard-arabic-version.pdf" target="_blank" class="px-5 py-2 text-sm font-medium rounded-full text-white bg-mtu-dark-blue hover:bg-bcm-dark-blue dark:bg-mtu-light-blue dark:hover:bg-white dark:hover:text-mtu-dark-blue transition-all shadow-lg">
+                        أضغط هنا
+                    </a>
+                </div>
+            </div>
+
+            <div class="source-card rounded-lg shadow-md flex flex-col overflow-hidden bg-white dark:bg-bcm-dark-blue border-mtu-light-blue" 
+                 data-number="2" 
+                 data-name="ويكيبيديا">
+                <div class="h-32 w-full overflow-hidden">
+                    <img src="https://placehold.co/600x400/002a4e/ffffff?text=Wiki&font=cairo" alt="Source Image" class="w-full h-full object-cover card-image-wrapper">
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-3">
+                        <span class="text-sm font-bold text-mtu-light-blue dark:text-mtu-light-blue uppercase">المصدر رقم 2</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-3 text-mtu-dark-blue dark:text-white">ويكيبيديا</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-sm mb-4">
+                        مقالة موسوعية متخصصة حول "تقييم المخاطر" كجزء من إدارة المخاطر.
+                    </p>
+                </div>
+                <div class="p-5 bg-gray-50 dark:bg-mtu-dark-blue flex justify-end">
+                    <a href="https://ar.wikipedia.org/wiki/%D8%AA%D9%82%D9%8A%D9%8A%D9%85_%D8%A7%D9%84%D9%85%D8%AE%D8%A7%D8%B7%D8%B1" target="_blank" class="px-5 py-2 text-sm font-medium rounded-full text-white bg-mtu-dark-blue hover:bg-bcm-dark-blue dark:bg-mtu-light-blue dark:hover:bg-white dark:hover:text-mtu-dark-blue transition-all shadow-lg">
+                        أضغط هنا
+                    </a>
+                </div>
+            </div>
+
+            <div class="source-card rounded-lg shadow-md flex flex-col overflow-hidden bg-white dark:bg-bcm-dark-blue border-mtu-light-blue" 
+                 data-number="3" 
+                 data-name="وزارة المالية (mof.gov.sa)">
+                <div class="h-32 w-full overflow-hidden">
+                    <img src="https://placehold.co/600x400/002a4e/ffffff?text=MOF&font=cairo" alt="Source Image" class="w-full h-full object-cover card-image-wrapper">
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-3">
+                        <span class="text-sm font-bold text-mtu-light-blue dark:text-mtu-light-blue uppercase">المصدر رقم 3</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-3 text-mtu-dark-blue dark:text-white">وزارة المالية (mof.gov.sa)</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-sm mb-4">
+                        نشرة تعريفية: ما هو الخطر؟ ما هي إدارة المخاطر؟ إدارة المخاطر المؤسسية.
+                    </p>
+                </div>
+                <div class="p-5 bg-gray-50 dark:bg-mtu-dark-blue flex justify-end">
+                    <a href="https://www.mof.gov.sa/Financial_Control/mediacenter/Documents/%D9%86%D8%B4%D8%B1%D8%A9%20%D8%A5%D8%AF%D8%A7%D8%B1%D8%A9%20%D8%A7%D9%84%D9%85%D8%AE%D8%A7%D8%B7%D8%B1.pdf" target="_blank" class="px-5 py-2 text-sm font-medium rounded-full text-white bg-mtu-dark-blue hover:bg-bcm-dark-blue dark:bg-mtu-light-blue dark:hover:bg-white dark:hover:text-mtu-dark-blue transition-all shadow-lg">
+                        أضغط هنا
+                    </a>
+                </div>
+            </div>
+
+            <div class="source-card rounded-lg shadow-md flex flex-col overflow-hidden bg-white dark:bg-bcm-dark-blue border-mtu-light-blue" 
+                 data-number="4" 
+                 data-name="المفوضية السامية للأمم المتحدة (unhcr.org)">
+                <div class="h-32 w-full overflow-hidden">
+                    <img src="https://placehold.co/600x400/002a4e/ffffff?text=UNHCR&font=cairo" alt="Source Image" class="w-full h-full object-cover card-image-wrapper">
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-3">
+                        <span class="text-sm font-bold text-mtu-light-blue dark:text-mtu-light-blue uppercase">المصدر رقم 4</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-3 text-mtu-dark-blue dark:text-white">المفوضية السامية للأمم المتحدة (unhcr.org)</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-sm mb-4">
+                        التخطيط للطوارئ في إطار الاستعداد للاستجابة لحالات الطوارئ.
+                    </p>
+                </div>
+                <div class="p-5 bg-gray-50 dark:bg-mtu-dark-blue flex justify-end">
+                    <a href="https://www.unhcr.org/ar/what-we-do/emergency-preparedness-and-response" target="_blank" class="px-5 py-2 text-sm font-medium rounded-full text-white bg-mtu-dark-blue hover:bg-bcm-dark-blue dark:bg-mtu-light-blue dark:hover:bg-white dark:hover:text-mtu-dark-blue transition-all shadow-lg">
+                        أضغط هنا
+                    </a>
+                </div>
+            </div>
+
+            <div class="source-card rounded-lg shadow-md flex flex-col overflow-hidden bg-white dark:bg-bcm-dark-blue border-mtu-light-blue" 
+                 data-number="5" 
+                 data-name="Code Zone">
+                <div class="h-32 w-full overflow-hidden">
+                    <img src="https://placehold.co/600x400/002a4e/ffffff?text=CodeZone&font=cairo" alt="Source Image" class="w-full h-full object-cover card-image-wrapper">
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-3">
+                        <span class="text-sm font-bold text-mtu-light-blue dark:text-mtu-light-blue uppercase">المصدر رقم 5</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-3 text-mtu-dark-blue dark:text-white">Code Zone</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-sm mb-4">
+                        حلول برمجية لاستمرارية الأعمال (مستنتج من موضوع إدارة الطوارئ).
+                    </p>
+                </div>
+                <div class="p-5 bg-gray-50 dark:bg-mtu-dark-blue flex justify-end">
+                    <a href="https://www.codezone-eg.com/solutions" target="_blank" class="px-5 py-2 text-sm font-medium rounded-full text-white bg-mtu-dark-blue hover:bg-bcm-dark-blue dark:bg-mtu-light-blue dark:hover:bg-white dark:hover:text-mtu-dark-blue transition-all shadow-lg">
+                        أضغط هنا
+                    </a>
+                </div>
+            </div>
+            
+            <div class="source-card rounded-lg shadow-md flex flex-col overflow-hidden bg-white dark:bg-bcm-dark-blue border-mtu-light-blue" 
+                 data-number="6" 
+                 data-name="Resilience Institute">
+                <div class="h-32 w-full overflow-hidden">
+                    <img src="https://placehold.co/600x400/002a4e/ffffff?text=Resilience&font=cairo" alt="Source Image" class="w-full h-full object-cover card-image-wrapper">
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-3">
+                        <span class="text-sm font-bold text-mtu-light-blue dark:text-mtu-light-blue uppercase">المصدر رقم 6</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-3 text-mtu-dark-blue dark:text-white">Resilience Institute</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-sm mb-4">
+                        تعريف المرونة (What is Resilience?) من معهد المرونة.
+                    </p>
+                </div>
+                <div class="p-5 bg-gray-50 dark:bg-mtu-dark-blue flex justify-end">
+                    <a href="https://resilienceinstitute.ca/what-is-resilience/" target="_blank" class="px-5 py-2 text-sm font-medium rounded-full text-white bg-mtu-dark-blue hover:bg-bcm-dark-blue dark:bg-mtu-light-blue dark:hover:bg-white dark:hover:text-mtu-dark-blue transition-all shadow-lg">
+                        أضغط هنا
+                    </a>
+                </div>
+            </div>
+
+            <div class="source-card rounded-lg shadow-md flex flex-col overflow-hidden bg-white dark:bg-bcm-dark-blue border-mtu-light-blue" 
+                 data-number="7" 
+                 data-name="es learning">
+                <div class="h-32 w-full overflow-hidden">
+                    <img src="https://placehold.co/600x400/002a4e/ffffff?text=ESL&font=cairo" alt="Source Image" class="w-full h-full object-cover card-image-wrapper">
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-3">
+                        <span class="text-sm font-bold text-mtu-light-blue dark:text-mtu-light-blue uppercase">المصدر رقم 7</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-3 text-mtu-dark-blue dark:text-white">es learning</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-sm mb-4">
+                        استمرارية الأعمال: مرجعك الشامل لإدارة الطوارئ والأزمات.
+                    </p>
+                </div>
+                <div class="p-5 bg-gray-50 dark:bg-mtu-dark-blue flex justify-end">
+                    <a href="https://es-learning.com/blog/business-continuity-your-comprehensive-guide-to-managing-emergencies-and-crises" target="_blank" class="px-5 py-2 text-sm font-medium rounded-full text-white bg-mtu-dark-blue hover:bg-bcm-dark-blue dark:bg-mtu-light-blue dark:hover:bg-white dark:hover:text-mtu-dark-blue transition-all shadow-lg">
+                        أضغط هنا
+                    </a>
+                </div>
+            </div>
+
+            <div class="source-card rounded-lg shadow-md flex flex-col overflow-hidden bg-white dark:bg-bcm-dark-blue border-mtu-light-blue" 
+                 data-number="8" 
+                 data-name="مجموعة ريناد المجد (rmg-sa.com)">
+                <div class="h-32 w-full overflow-hidden">
+                    <img src="https://placehold.co/600x400/002a4e/ffffff?text=RMG&font=cairo" alt="Source Image" class="w-full h-full object-cover card-image-wrapper">
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-3">
+                        <span class="text-sm font-bold text-mtu-light-blue dark:text-mtu-light-blue uppercase">المصدر رقم 8</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-3 text-mtu-dark-blue dark:text-white">مجموعة ريناد المجد (rmg-sa.com)</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-sm mb-4">
+                        خدمات تقييم المخاطر (مستنتج من موضوع جدول تقييم المخاطر).
+                    </s_p>
+                </div>
+                <div class="p-5 bg-gray-50 dark:bg-mtu-dark-blue flex justify-end">
+                    <a href="https://rmg.sa.com/service/risk-management-assessment/" target="_blank" class="px-5 py-2 text-sm font-medium rounded-full text-white bg-mtu-dark-blue hover:bg-bcm-dark-blue dark:bg-mtu-light-blue dark:hover:bg-white dark:hover:text-mtu-dark-blue transition-all shadow-lg">
+                        أضغط هنا
+                    </a>
+                </div>
+            </div>
+
+            <div class="source-card rounded-lg shadow-md flex flex-col overflow-hidden bg-white dark:bg-bcm-dark-blue border-mtu-light-blue" 
+                 data-number="9" 
+                 data-name="Wafeq">
+                <div class="h-32 w-full overflow-hidden">
+                    <img src="https://placehold.co/600x400/002a4e/ffffff?text=Wafeq&font=cairo" alt="Source Image" class="w-full h-full object-cover card-image-wrapper">
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-3">
+                        <span class="text-sm font-bold text-mtu-light-blue dark:text-mtu-light-blue uppercase">المصدر رقم 9</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-3 text-mtu-dark-blue dark:text-white">Wafeq</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-sm mb-4">
+                        14 إستراتيجية لإدارة أزمات الأعمال بفعالية في عام 2024.
+                    </p>
+                </div>
+                <div class="p-5 bg-gray-50 dark:bg-mtu-dark-blue flex justify-end">
+                    <a href="https://www.wafeq.com/ar/blog/business-management/business-crisis-management-strategies" target="_blank" class="px-5 py-2 text-sm font-medium rounded-full text-white bg-mtu-dark-blue hover:bg-bcm-dark-blue dark:bg-mtu-light-blue dark:hover:bg-white dark:hover:text-mtu-dark-blue transition-all shadow-lg">
+                        أضغط هنا
+                    </a>
+                </div>
+            </div>
+
+            <div class="source-card rounded-lg shadow-md flex flex-col overflow-hidden bg-white dark:bg-bcm-dark-blue border-mtu-light-blue" 
+                 data-number="10" 
+                 data-name="PRDMT">
+                <div class="h-32 w-full overflow-hidden">
+                    <img src="https://placehold.co/600x400/002a4e/ffffff?text=PRDMT&font=cairo" alt="Source Image" class="w-full h-full object-cover card-image-wrapper">
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-3">
+                        <span class="text-sm font-bold text-mtu-light-blue dark:text-mtu-light-blue uppercase">المصدر رقم 10</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-3 text-mtu-dark-blue dark:text-white">PRDMT</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-sm mb-4">
+                        شركة استشارات (مستنتج من موضوع دور العلاقات العامة في إدارة الأزمات).
+                    </p>
+                </div>
+                <div class="p-5 bg-gray-50 dark:bg-mtu-dark-blue flex justify-end">
+                    <a href="https://prdmt.com/" target="_blank" class="px-5 py-2 text-sm font-medium rounded-full text-white bg-mtu-dark-blue hover:bg-bcm-dark-blue dark:bg-mtu-light-blue dark:hover:bg-white dark:hover:text-mtu-dark-blue transition-all shadow-lg">
+                        أضغط هنا
+                    </a>
+                </div>
+            </div>
+
+            <div class="source-card rounded-lg shadow-md flex flex-col overflow-hidden bg-white dark:bg-bcm-dark-blue border-mtu-light-blue" 
+                 data-number="11" 
+                 data-name="McKinsey">
+                <div class="h-32 w-full overflow-hidden">
+                    <img src="https://placehold.co/600x400/002a4e/ffffff?text=McKinsey&font=cairo" alt="Source Image" class="w-full h-full object-cover card-image-wrapper">
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-3">
+                        <span class="text-sm font-bold text-mtu-light-blue dark:text-mtu-light-blue uppercase">المصدر رقم 11</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-3 text-mtu-dark-blue dark:text-white">McKinsey</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-sm mb-4">
+                        المرونة ودورها في تحقيق النمو الشامل والمستدام (باللغة العربية).
+                    </p>
+                </div>
+                <div class="p-5 bg-gray-50 dark:bg-mtu-dark-blue flex justify-end">
+                    <a href="https://www.mckinsey.com/capabilities/risk-and-resilience/our-insights/resilience-for-inclusive-growth/ar-AE" target="_blank" class="px-5 py-2 text-sm font-medium rounded-full text-white bg-mtu-dark-blue hover:bg-bcm-dark-blue dark:bg-mtu-light-blue dark:hover:bg-white dark:hover:text-mtu-dark-blue transition-all shadow-lg">
+                        أضغط هنا
+                    </a>
+                </div>
+            </div>
+
+            <div class="source-card rounded-lg shadow-md flex flex-col overflow-hidden bg-white dark:bg-bcm-dark-blue border-mtu-light-blue" 
+                 data-number="12" 
+                 data-name="Strong Cities Network">
+                <div class="h-32 w-full overflow-hidden">
+                    <img src="https://placehold.co/600x400/002a4e/ffffff?text=Strong+Cities&font=cairo" alt="Source Image" class="w-full h-full object-cover card-image-wrapper">
+                </div>
+                <div class="p-6 flex-grow">
+                    <div class="mb-3">
+                        <span class="text-sm font-bold text-mtu-light-blue dark:text-mtu-light-blue uppercase">المصدر رقم 12</span>
+                    </div>
+                    <h2 class="text-xl font-bold mb-3 text-mtu-dark-blue dark:text-white">Strong Cities Network</h2>
+                    <p class="text-slate-600 dark:text-slate-300 text-sm mb-4">
+                        موارد وأدلة للاستجابة التي تقودها المدينة (مستنتج من موضوع الدليل).
+                    </p>
+                </div>
+                <div class="p-5 bg-gray-50 dark:bg-mtu-dark-blue flex justify-end">
+                    <a href="https://strongcitiesnetwork.org/resources/" target="_blank" class="px-5 py-2 text-sm font-medium rounded-full text-white bg-mtu-dark-blue hover:bg-bcm-dark-blue dark:bg-mtu-light-blue dark:hover:bg-white dark:hover:text-mtu-dark-blue transition-all shadow-lg">
+                        أضغط هنا
+                    </a>
+                </div>
+            </div>
+
+        </div>
+        
+        <footer class="mt-16 border-t border-gray-300 dark:border-bcm-dark-blue pt-8">
+            <p class="text-center text-sm text-mtu-dark-blue dark:text-gray-400">
+                تصميم: محمد مهدي أحمد
+            </p>
+        </footer>
+
+    </div>
+
+    <!-- === كود JavaScript (مُحدّث بمنطق التوافق مع الهاتف) === -->
+    <script>
+        // --- التحكم بالوضع الداكن ---
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const darkIcon = document.getElementById('theme-toggle-dark-icon');
+        const lightIcon = document.getElementById('theme-toggle-light-icon');
+        const htmlEl = document.documentElement;
+
+        function toggleIcons() {
+            darkIcon.classList.toggle('hidden');
+            lightIcon.classList.toggle('hidden');
+        }
+
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            htmlEl.classList.add('dark');
+            lightIcon.classList.remove('hidden');
+        } else {
+            darkIcon.classList.remove('hidden');
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            htmlEl.classList.toggle('dark');
+            toggleIcons();
+            if (htmlEl.classList.contains('dark')) {
+                localStorage.setItem('theme', 'dark');
+            } else {
+                localStorage.setItem('theme', 'light');
+            }
+        });
+
+        // --- الفرز والتحريك ---
+        let currentSortKey = 'number';
+        let currentSortDir = 'asc';
+
+        const container = document.getElementById('sourcesContainer');
+        const sortByNameBtn = document.getElementById('sort-by-name');
+        const sortByNumberBtn = document.getElementById('sort-by-number');
+        const sortDirectionBtn = document.getElementById('sort-direction-toggle');
+
+        const iconAsc = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M14.707 12.707a1 1 0 01-1.414 0L10 9.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 010 1.414z" clip-rule="evenodd"></path></svg>`;
+        const iconDesc = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>`;
+        const defaultShadow = "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)";
+        const hoverShadow = "0 20px 35px -10px rgba(0, 0, 0, 0.25)";
+
+        function updateSortButtons() {
+            if (currentSortKey === 'number') {
+                sortByNumberBtn.classList.add('active', 'bg-mtu-light-blue', 'text-white');
+                sortByNumberBtn.classList.remove('bg-white', 'dark:bg-bcm-dark-blue', 'text-mtu-dark-blue', 'dark:text-gray-200', 'hover:bg-gray-50', 'dark:hover:bg-gray-700');
+                
+                sortByNameBtn.classList.remove('active', 'bg-mtu-light-blue', 'text-white');
+                sortByNameBtn.classList.add('bg-white', 'dark:bg-bcm-dark-blue', 'text-mtu-dark-blue', 'dark:text-gray-200', 'hover:bg-gray-50', 'dark:hover:bg-gray-700');
+            } else {
+                sortByNameBtn.classList.add('active', 'bg-mtu-light-blue', 'text-white');
+                sortByNameBtn.classList.remove('bg-white', 'dark:bg-bcm-dark-blue', 'text-mtu-dark-blue', 'dark:text-gray-200', 'hover:bg-gray-50', 'dark:hover:bg-gray-700');
+
+                sortByNumberBtn.classList.remove('active', 'bg-mtu-light-blue', 'text-white');
+                sortByNumberBtn.classList.add('bg-white', 'dark:bg-bcm-dark-blue', 'text-mtu-dark-blue', 'dark:text-gray-200', 'hover:bg-gray-50', 'dark:hover:bg-gray-700');
+            }
+            sortDirectionBtn.innerHTML = currentSortDir === 'asc' ? iconAsc : iconDesc;
+        }
+
+        function applySortAndAnimate() {
+            const cards = Array.from(container.querySelectorAll('.source-card'));
+            
+            cards.sort((cardA, cardB) => {
+                let valueA, valueB;
+                if (currentSortKey === 'number') {
+                    valueA = parseInt(cardA.dataset.number);
+                    valueB = parseInt(cardB.dataset.number);
+                    return currentSortDir === 'asc' ? valueA - valueB : valueB - valueA;
+                } else { 
+                    valueA = cardA.dataset.name.trim();
+                    valueB = cardB.dataset.name.trim();
+                    return currentSortDir === 'asc' ? valueA.localeCompare(valueB, 'ar') : valueB.localeCompare(valueA, 'ar');
+                }
+            });
+            
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'scale(0.95)';
+                container.appendChild(card);
+                setTimeout(() => {
+                    card.style.opacity = '1';
+                    card.style.transform = 'scale(1)'; 
+                }, 50 * index); 
+            });
+
+            updateSortButtons();
+        }
+
+        sortByNumberBtn.addEventListener('click', () => {
+            currentSortKey = 'number';
+            applySortAndAnimate();
+        });
+
+        sortByNameBtn.addEventListener('click', () => {
+            currentSortKey = 'name';
+            applySortAndAnimate();
+        });
+
+        sortDirectionBtn.addEventListener('click', () => {
+            currentSortDir = currentSortDir === 'asc' ? 'desc' : 'asc';
+            applySortAndAnimate();
+        });
+
+        // --- *** إضافة تأثيرات متوافقة مع الهاتف والكمبيوتر *** ---
+        function initializeCardInteractions(cards) {
+            // التحقق إذا كان الجهاز يدعم اللمس
+            const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+            cards.forEach(card => {
+                if (isTouchDevice) {
+                    // --- 1. منطق اللمس (للهاتف) ---
+                    // "pop" effect on tap
+                    card.addEventListener('touchstart', (e) => {
+                        card.style.transition = "transform 0.1s ease-out, box-shadow 0.1s ease-out";
+                        card.style.transform = `perspective(1500px) translateY(-8px) scale(1.03)`;
+                        card.style.boxShadow = hoverShadow;
+                    }, { passive: true });
+
+                    card.addEventListener('touchend', (e) => {
+                        card.style.transition = "transform 0.3s ease-out, box-shadow 0.3s ease-out";
+                        card.style.transform = `perspective(1500px) scale(1) rotateX(0) rotateY(0)`;
+                        card.style.boxShadow = defaultShadow;
+                    });
+
+                    card.addEventListener('touchcancel', (e) => {
+                        card.style.transition = "transform 0.3s ease-out, box-shadow 0.3s ease-out";
+                        card.style.transform = `perspective(1500px) scale(1) rotateX(0) rotateY(0)`;
+                        card.style.boxShadow = defaultShadow;
+                    });
+
+                } else {
+                    // --- 2. منطق الفأرة (للمكتب) ---
+                    // 3D tilt effect
+                    card.addEventListener('mousemove', (e) => {
+                        const rect = card.getBoundingClientRect();
+                        const x = e.clientX - rect.left - rect.width / 2;
+                        const y = e.clientY - rect.top - rect.height / 2;
+                        const rotateX = (y / (rect.height / 2)) * -12; 
+                        const rotateY = (x / (rect.width / 2)) * 12; 
+
+                        card.style.transition = "transform 0.05s ease-out, box-shadow 0.1s ease-out"; 
+                        card.style.transform = `perspective(1500px) translateY(-10px) scale(1.03) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+                        card.style.boxShadow = hoverShadow; 
+                    });
+
+                    card.addEventListener('mouseleave', (e) => {
+                        card.style.transition = "transform 0.3s ease-out, box-shadow 0.3s ease-out"; 
+                        card.style.transform = `perspective(1500px) scale(1) rotateX(0) rotateY(0)`;
+                        card.style.boxShadow = defaultShadow; 
+                    });
+                }
+            });
+        }
+        
+        // --- التحريك عند تحميل الصفحة لأول مرة ---
+        document.addEventListener('DOMContentLoaded', () => {
+            applySortAndAnimate(); // العرض والفرز والتحريك الأولي
+            
+            setTimeout(() => {
+                const allCards = document.querySelectorAll('.source-card');
+                initializeCardInteractions(allCards); // تطبيق التفاعلات المناسبة للجهاز
+            }, 1000); 
+        });
+    </script>
+</body>
+</html>
